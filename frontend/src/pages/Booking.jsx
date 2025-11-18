@@ -89,18 +89,29 @@ export default function Booking() {
       }
 
       // Create order on backend
-      const orderResponse = await axios.post(`${import.meta.env.VITE_BACKEND_BASEURL}/api/bookings/create-order`, {
-        amount: Math.round(totalPrice * 100), // Razorpay expects amount in paisa
-        currency: "INR",
-        receipt: `receipt_${Date.now()}`
-      }, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json"
-        }
-      });
+      const orderResponse = await axios.post(
+  `${import.meta.env.VITE_BACKEND_BASEURL}/api/create-order`,
+  {
+    amount: Math.round(totalPrice * 100),
+    currency: "INR",
+    receipt: `receipt_${Date.now()}`
+  },
+  {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    }
+  }
+);
 
-      const { order } = orderResponse.data;
+if (!orderResponse.data || !orderResponse.data.order) {
+  toast.error("Failed to create payment order");
+  setIsLoading(false);
+  return;
+}
+
+const { order } = orderResponse.data;
+
 
       // Razorpay options
       const options = {
@@ -113,7 +124,7 @@ export default function Booking() {
         handler: async function (response) {
           try {
             // Verify payment on backend
-            const verifyResponse = await axios.post(`${import.meta.env.VITE_BACKEND_BASEURL}/api/bookings/verify-payment`, {
+            const verifyResponse = await axios.post(`${import.meta.env.VITE_BACKEND_BASEURL}/api/verify-payment`, {
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,

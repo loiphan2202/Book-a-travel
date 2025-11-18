@@ -4,6 +4,10 @@ import Destination from '../models/Destination.js';
 import { sendBookingPendingEmail, sendBookingConfirmationEmail, sendBookingCancelledEmail } from '../utils/mailer.js';
 import crypto from 'crypto';
 import Razorpay from 'razorpay';
+const razorpay = new Razorpay({
+    key_id: process.env.RAZORPAY_KEY_ID,
+    key_secret: process.env.RAZORPAY_KEY_SECRET,
+});
 
 // Create a new booking
 export const createBooking = async (req, res) => {
@@ -309,39 +313,24 @@ export const deleteBooking = async (req, res) => {
 
 // Create Razorpay order
 export const createOrder = async (req, res) => {
-    try {
-        const { amount, currency = 'INR', receipt } = req.body;
+  try {
+    const { amount, currency = 'INR', receipt } = req.body;
+    const options = { amount, currency, receipt: receipt || `receipt_${Date.now()}` };
+    const order = await razorpay.orders.create(options);
 
-        if (!amount || amount <= 0) {
-            return res.status(400).json({ message: 'Invalid amount' });
-        }
-
-        const razorpay = new Razorpay({
-            key_id: process.env.RAZORPAY_KEY_ID,
-            key_secret: process.env.RAZORPAY_KEY_SECRET,
-        });
-
-        const options = {
-            amount: amount, // Amount in paise
-            currency,
-            receipt: receipt || `receipt_${Date.now()}`,
-        };
-
-        const order = await razorpay.orders.create(options);
-
-        res.status(200).json({
-            success: true,
-            order: {
-                id: order.id,
-                amount: order.amount,
-                currency: order.currency,
-                receipt: order.receipt,
-            }
-        });
-    } catch (error) {
-        console.error('Create order error:', error);
-        res.status(500).json({ message: 'Failed to create order' });
-    }
+    res.status(200).json({
+      success: true,
+      order: {
+        id: order.id,
+        amount: order.amount,
+        currency: order.currency,
+        receipt: order.receipt,
+      }
+    });
+  } catch (error) {
+    console.error('Create order error:', error);
+    res.status(500).json({ message: 'Failed to create order' });
+  }
 };
 
 // Verify payment and create booking
@@ -387,20 +376,21 @@ export const verifyPayment = async (req, res) => {
         }
 
         // Create booking
-        const booking = new Booking({
-            user: userId,
-            destination: destinationId,
-            packageName,
-            travelDate,
-            travelers,
-            totalAmount,
-            specialRequests: specialRequests || "",
-            status: 'confirmed', // Set to confirmed since payment is verified
-            paymentStatus: 'Paid',
-            paymentId: razorpay_payment_id,
-        });
+       // Create booking after successful payment
+const booking = new Booking({
+    user: userId,
+    destination: destinationId,
+    packageName,
+    travelDate,
+    travelers,
+    totalAmount,
+    specialRequests: specialRequests || "",
+    status: 'confirmed', // <-- Confirmed because payment is done
+    paymentStatus: 'Paid',
+    paymentId: razorpay_payment_id,
+});
+await booking.save();
 
-        await booking.save();
 
         // Populate the booking with user and destination details
         await booking.populate('user', 'username email googleDisplayName');

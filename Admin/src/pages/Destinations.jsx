@@ -38,7 +38,7 @@ const Destinations = () => {
   const fetchDestinations = async () => {
     try {
       const token = localStorage.getItem('adminToken');
-      const response = await fetch(`${import.meta.env.VITE_BACKEND_BASEURL}/admin/destinations`, {
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_BASEURL}/api/admin/destinations`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -106,7 +106,7 @@ const Destinations = () => {
 
     try {
       const token = localStorage.getItem('adminToken');
-      const response = await fetch(`${import.meta.env.VITE_BACKEND_BASEURL}/admin/destinations/${destinationToDelete._id}`, {
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_BASEURL}/api/admin/destinations/${destinationToDelete._id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
